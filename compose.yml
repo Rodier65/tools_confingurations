@@ -1,0 +1,47 @@
+services: 
+  sonarqube:
+    image: sonarqube:26.2.0.119303-community
+    container_name: sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://database-sonar:5432/sonar-db
+      SONAR_JDBC_USERNAME: postgres
+      SONAR_JDBC_PASSWORD: postgres
+    volumes:
+      - data:/opt/sonarqube/data
+      - extensions:/opt/sonarqube/extensions
+      - logs:/opt/sonarqube/logs
+      - temp:/opt/sonarqube/temp
+    depends_on:
+      database-sonar:
+        condition: service_healthy
+
+
+  database-sonar:
+    image: postgres:18.1-alpine3.23
+    container_name: database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sonar-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - database:/var/lib/postgresql/data
+    
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}" ]
+      timeout: 3s
+      interval: 5s
+      retries: 3
+
+volumes:
+  data:
+  extensions:
+  logs:
+  temp:
+  database:
+
+    
+    
